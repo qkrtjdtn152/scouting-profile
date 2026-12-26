@@ -1,0 +1,940 @@
+'''html'''
+<!DOCTYPE HTML>
+<html lang="ko">
+<머리>
+ <meta charset=>UTF-8" />
+ <meta 이름="viewport" 콘텐츠="width=장치 너비, 초기 규모=1.0" />
+ <title>축구 선수 디지털 스카우팅 프로필 생성기</title>
+ <!-- 테일윈드 CSS CDN -->
+ <script src="https://cdn.tailwindcss.com "></script>
+ <!-- 구글 폰트: 인터 & 노토 산스 KR -->
+ <link rel="preconnect" href="https://fonts.googleapis.com " />
+ <link rel="preconnect" href="https://fonts.gstatic.com " 교차 출처 />
+ 링크 href="https://fonts.googleapis.com/css2?family=Inter:wght @400;500;600;700;800&패밀리=Noto+Sans+KR:wight@400;500;600;700;800&디스플레이=swap" rel="스타일시트" />
+ <!-- 루시드 아이콘 -->
+ <script src="https://unpkg.com/lucide @latest"></script>
+ <스크립트>
+ tailwind.config = {
+ 테마: {
+ 확장: {
+ 폰트 패밀리: {
+ 산스: ['인터', '노토 산스 KR', '산스 세리프'],
+ },
+ 색상: {
+ 네이비: {
+ 900: '#0a1120',
+ 800: '#0f172a',
+ 700: '#1e293b',
+ },
+ 전기: {
+ 400: '#38bdf8',
+ 500: '#0ea5e9',
+ 600: '#0284c7',
+ }
+ }
+ }
+ }
+ };
+ </script>
+ <스타일>
+ /* 커스텀 스크롤바 */
+ ::-웹킷-scroll 바 {
+ 너비: 6 px;
+ 높이: 6 px;
+ }
+ ::-웹킷-scroll 바 트랙 {
+ background: #f1f5f9;
+ }
+ ::-웹킷-scroll바-thumb {
+ 배경: #cbd5e1;
+ 국경 radius: 9999 px;
+ }
+ ::-웹킷-scroll바-thumb:hover {
+ background: #94a3b8;
+ }
+
+ /* 인쇄 및 PDF 저장 전용 스타일 */
+ @미디어 인쇄 {
+ @페이지 {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #app-layout {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      #preview-panel {
+        display: block !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+      }
+      #scouting-card {
+        box-shadow: none !important;
+        border: 1px solid #e2e8f0 !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border-radius: 12px !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased">
+
+  <!-- 상단 네비게이션 바 (인쇄 시 숨김) -->
+  <header class="no-print sticky top-0 z-40 bg-navy-900 text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-electric-500/20 border border-electric-400/40 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5 text-electric-400"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">축구 선수 디지털 스카우팅 프로필 생성기</h1>
+          <p class="hidden sm:block text-[11px] text-slate-400">에이전트 없이 구단·지도자에게 보낼 수 있는 1페이지 포트폴리오</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-sample" type="button" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-electric-400"></i>
+          샘플 불러오기
+        </button>
+        <button id="btn-reset" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-700/60 transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">데이터 초기화</span>
+        </button>
+        <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-electric-500 hover:bg-electric-400 text-white shadow-sm shadow-electric-500/30 transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          PDF 저장 / 인쇄
+        </button>
+      </div>
+    </div>
+
+    <!-- 모바일 전용 탭 전환 -->
+    <div class="lg:hidden grid grid-cols-2 border-t border-slate-800 bg-navy-800">
+      <button id="tab-edit" type="button" class="py-3 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-electric-400 text-electric-400 transition">
+        <i data-lucide="edit-3" class="w-4 h-4"></i>
+        정보 입력 (편집)
+      </button>
+      <button id="tab-preview" type="button" class="py-3 text-xs font-bold flex items-center justify-center gap-1.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+        <i data-lucide="eye" class="w-4 h-4"></i>
+        스카우팅 카드 미리보기
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 레이아웃 (데스크톱: 좌우 분할 / 모바일: 탭 전환) -->
+  <main id="app-layout" class="max-w-[1600px] mx-auto lg:grid lg:grid-cols-12 min-h-[calc(100vh-4rem)]">
+
+    <!-- 왼쪽: 입력 폼 패널 -->
+    <section id="edit-panel" class="no-print lg:col-span-5 bg-white border-r border-slate-200 p-4 sm:p-6 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">선수 정보 입력</h2>
+          <p class="text-xs text-slate-500 mt-0.5">입력한 내용은 브라우저에 자동 저장됩니다.</p>
+        </div>
+        <span id="save-indicator" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+          <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+          자동 저장됨
+        </span>
+      </div>
+
+      <!-- 폼 섹션 1: 기본 정보 & 사진 -->
+      <div class="space-y-6">
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 mb-4">
+            <i data-lucide="user" class="w-4 h-4 text-electric-600"></i>
+            기본 정보 및 프로필 사진
+          </h3>
+
+          <!-- 사진 업로드 -->
+          <div class="flex items-center gap-4 mb-4">
+            <div id="edit-photo-preview" class="w-20 h-24 rounded-xl bg-slate-200 border border-slate-300 overflow-hidden flex items-center justify-center shrink-0">
+              <i data-lucide="user-round" class="w-8 h-8 text-slate-400"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <label for="input-photo" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                사진 업로드
+              </label>
+              <input id="input-photo" type="file" accept="image/*" class="hidden" />
+              <button id="btn-remove-photo" type="button" class="ml-2 text-xs text-rose-600 hover:underline font-medium hidden">삭제</button>
+              <p class="text-[11px] text-slate-500 mt-1.5">상반신 또는 유니폼 프로필 사진을 권장합니다. (JPG, PNG)</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">이름 (한글)</label>
+              <input id="input-name" type="text" placeholder="예: 김민준" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">영문 이름 (선택)</label>
+              <input id="input-engName" type="text" placeholder="예: MINJUN KIM" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">주 포지션</label>
+              <select id="input-position" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500">
+                <option value="GK">GK (골키퍼)</option>
+                <option value="DF">DF (수비수)</option>
+                <option value="MF">MF (미드필더)</option>
+                <option value="FW">FW (공격수)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">현재 상태</label>
+              <select id="input-status" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500">
+                <option value="FA (자유계약)">FA (자유계약)</option>
+                <option value="임대 가능">임대 가능</option>
+                <option value="테스트 희망">테스트 희망</option>
+                <option value="소속팀 있음">소속팀 있음</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">생년월일</label>
+              <input id="input-birthdate" type="date" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">주발</label>
+              <select id="input-foot" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500">
+                <option value="오른발">오른발</option>
+                <option value="왼발">왼발</option>
+                <option value="양발">양발</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">키 (cm)</label>
+              <input id="input-height" type="number" placeholder="190" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">몸무게 (kg)</label>
+              <input id="input-weight" type="number" placeholder="85" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 폼 섹션 2: 연락처 -->
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 mb-4">
+            <i data-lucide="mail" class="w-4 h-4 text-electric-600"></i>
+            연락처 정보
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">이메일</label>
+              <input id="input-email" type="email" placeholder="player@example.com" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">인스타그램 ID</label>
+              <input id="input-instagram" type="text" placeholder="@minjun_gk" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">연락처 / 카카오톡 ID</label>
+              <input id="input-phone" type="text" placeholder="010-1234-5678 / Kakao: minjun_gk" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 폼 섹션 3: 핵심 소개 & 강점 태그 -->
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 mb-4">
+            <i data-lucide="award" class="w-4 h-4 text-electric-600"></i>
+            선수 요약 & 핵심 강점
+          </h3>
+          <div class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">3줄 자기소개 (플레이 스타일 및 목표)</label>
+              <textarea id="input-bio" rows="3" placeholder="자신의 플레이 스타일, 강점, 구단에 기여할 수 있는 점을 간결하게 작성하세요." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500 resize-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">강점 태그 (쉼표로 구분)</label>
+              <input id="input-strengths" type="text" placeholder="예: 후방 빌드업, 공중볼 장악, 1:1 선방, 수비 리딩" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 폼 섹션 4: 경력 타임라인 (동적 추가/삭제) -->
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="history" class="w-4 h-4 text-electric-600"></i>
+              소속팀 경력 및 주요 기록
+            </h3>
+            <button id="btn-add-career" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-electric-500 hover:bg-electric-600 text-white transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              경력 추가
+            </button>
+          </div>
+          <div id="career-list-container" class="space-y-3">
+            <!-- JS로 동적 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 폼 섹션 5: 피지컬 & 컨디션 데이터 -->
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 mb-4">
+            <i data-lucide="activity" class="w-4 h-4 text-electric-600"></i>
+            피지컬 및 컨디션 데이터 (선택)
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">최고 속도 (km/h)</label>
+              <input id="input-topSpeed" type="text" placeholder="예: 31.8" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">체지방률 (%)</label>
+              <input id="input-bodyFat" type="text" placeholder="예: 9.2" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">스쿼트 1RM (kg)</label>
+              <input id="input-squat" type="text" placeholder="예: 145" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">최근 컨디션 / HRV · 회복 노트</label>
+            <input id="input-recovery" type="text" placeholder="예: 최근 4주 평균 HRV 양호, 무부상 풀타임 소화 가능 상태" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+          </div>
+        </div>
+
+        <!-- 폼 섹션 6: 하이라이트 영상 -->
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 mb-4">
+            <i data-lucide="video" class="w-4 h-4 text-electric-600"></i>
+            하이라이트 영상 (YouTube)
+          </h3>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">유튜브 영상 URL</label>
+            <input id="input-youtube" type="url" placeholder="https://www.youtube.com/watch?v=... 또는 https://youtu.be/..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric-500/40 focus:border-electric-500" />
+            <p class="text-[11px] text-slate-500 mt-1.5">주소를 붙여넣으면 미리보기 카드에 영상 플레이어가 자동으로 표시됩니다.</p>
+          </div>
+        </div>
+
+        <div class="h-6"></div>
+      </div>
+    </section>
+
+    <!-- 오른쪽: 실시간 스카우팅 카드 미리보기 패널 -->
+    <section id="preview-panel" class="hidden lg:block lg:col-span-7 bg-slate-200/70 p-4 sm:p-8 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto">
+      <div class="max-w-[820px] mx-auto">
+        <div class="no-print flex items-center justify-between mb-3 px-1">
+          <span class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>
+            실시간 1페이지 스카우팅 카드 미리보기
+          </span>
+          <span class="text-[11px] text-slate-500">인쇄 시 A4 1장에 최적화됩니다</span>
+        </div>
+
+        <!-- 실제 스카우팅 카드 (PDF 인쇄 대상) -->
+        <article id="scouting-card" class="bg-white rounded-2xl shadow-xl shadow-slate-900/10 overflow-hidden border border-slate-200/80">
+          <!-- 상단 다크 네이비 헤더 -->
+          <div class="bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-8 relative overflow-hidden">
+            <!-- 배경 장식 포인트 -->
+            <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-electric-500/10 blur-2xl pointer-events-none"></div>
+            <div class="absolute right-0 bottom-0 h-1 w-full bg-gradient-to-r from-electric-500 via-sky-400 to-transparent"></div>
+
+            <div class="relative z-10 flex flex-col sm:flex-row gap-6 items-start sm:items-center">
+              <!-- 프로필 사진 -->
+              <div id="pv-photo-box" class="w-28 h-36 sm:w-32 sm:h-40 rounded-xl bg-slate-800 border-2 border-electric-400/50 overflow-hidden shadow-lg shrink-0 flex items-center justify-center">
+                <i data-lucide="user-round" class="w-12 h-12 text-slate-500"></i>
+              </div>
+
+              <!-- 선수 핵심 정보 -->
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                  <span id="pv-position" class="px-2.5 py-1 rounded-md bg-electric-500 text-white text-xs font-extrabold tracking-wider">GK</span>
+                  <span id="pv-status" class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">FA (자유계약)</span>
+                  <span class="text-[11px] text-slate-400 font-medium tracking-widest uppercase ml-auto hidden sm:inline">Official Scouting Profile</span>
+                </div>
+
+                <h2 id="pv-name" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">김민준</h2>
+                <p id="pv-engName" class="text-xs sm:text-sm font-semibold tracking-[0.2em] text-electric-400 uppercase mt-0.5">MINJUN KIM</p>
+
+                <!-- 주요 스펙 4칸 그리드 -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-700/80">
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">생년월일 (나이)</p>
+                    <p id="pv-birthdate" class="text-xs sm:text-sm font-bold text-white mt-0.5">1999.03.14 (27세)</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">신장 / 체중</p>
+                    <p id="pv-body" class="text-xs sm:text-sm font-bold text-white mt-0.5">190 cm / 85 kg</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">주발</p>
+                    <p id="pv-foot" class="text-xs sm:text-sm font-bold text-white mt-0.5">오른발</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">포지션</p>
+                    <p id="pv-pos-label" class="text-xs sm:text-sm font-bold text-white mt-0.5">GK (골키퍼)</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 본문 콘텐츠 -->
+          <div class="p-6 sm:p-8 space-y-6">
+
+            <!-- 선수 요약 & 핵심 강점 -->
+            <section class="print-break-inside-avoid">
+              <h3 class="text-xs font-extrabold text-navy-900 uppercase tracking-wider flex items-center gap-2 mb-2.5">
+                <span class="w-1 h-4 bg-electric-500 rounded-full"></span>
+                플레이어 요약 및 핵심 강점
+              </h3>
+              <p id="pv-bio" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                안정적인 캐칭과 넓은 커버 범위를 바탕으로 후방 빌드업을 주도하는 골키퍼입니다.
+                세트피스 상황에서의 공중볼 장악력과 수비진과의 적극적인 커뮤니케이션이 강점입니다.
+                즉시 전력감으로서 성실한 훈련 태도와 철저한 자기관리로 팀에 기여할 준비가 되어 있습니다.
+              </p>
+              <div id="pv-strengths" class="flex flex-wrap gap-2 mt-3.5">
+                <!-- JS로 동적 렌더링 -->
+              </div>
+            </section>
+
+            <!-- 경력 타임라인 -->
+            <section class="print-break-inside-avoid">
+              <h3 class="text-xs font-extrabold text-navy-900 uppercase tracking-wider flex items-center gap-2 mb-3">
+                <span class="w-1 h-4 bg-electric-500 rounded-full"></span>
+                소속팀 경력 및 주요 기록
+              </h3>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      <th class="py-2.5 px-3.5 w-28">시즌 / 연도</th>
+                      <th class="py-2.5 px-3.5">소속팀</th>
+                      <th class="py-2.5 px-3.5">리그 / 구분</th>
+                      <th class="py-2.5 px-3.5 text-right">출전 / 주요 기록</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pv-career-body" class="divide-y divide-slate-100 text-sm">
+                    <!-- JS로 동적 렌더링 -->
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 피지컬 & 컨디션 데이터 -->
+            <section id="pv-physical-section" class="print-break-inside-avoid">
+              <h3 class="text-xs font-extrabold text-navy-900 uppercase tracking-wider flex items-center gap-2 mb-3">
+                <span class="w-1 h-4 bg-electric-500 rounded-full"></span>
+                피지컬 및 최근 컨디션 지표
+              </h3>
+              <div class="grid grid-cols-3 gap-3 mb-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                  <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">최고 속도</p>
+                  <p id="pv-topSpeed" class="text-base sm:text-lg font-extrabold text-navy-900 mt-0.5">31.8 <span class="text-xs font-semibold text-slate-500">km/h</span></p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                  <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">체지방률</p>
+                  <p id="pv-bodyFat" class="text-base sm:text-lg font-extrabold text-navy-900 mt-0.5">9.2 <span class="text-xs font-semibold text-slate-500">%</span></p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                  <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">스쿼트 1RM</p>
+                  <p id="pv-squat" class="text-base sm:text-lg font-extrabold text-navy-900 mt-0.5">145 <span class="text-xs font-semibold text-slate-500">kg</span></p>
+                </div>
+              </div>
+              <div id="pv-recovery-wrap" class="bg-sky-50/70 border border-sky-100 rounded-xl px-4 py-2.5 flex items-start gap-2.5">
+                <i data-lucide="heart-pulse" class="w-4 h-4 text-electric-600 shrink-0 mt-0.5"></i>
+                <p id="pv-recovery" class="text-xs text-slate-700 leading-relaxed"></p>
+              </div>
+            </section>
+
+            <!-- 하이라이트 영상 -->
+            <section id="pv-video-section" class="print-break-inside-avoid">
+              <h3 class="text-xs font-extrabold text-navy-900 uppercase tracking-wider flex items-center gap-2 mb-3">
+                <span class="w-1 h-4 bg-electric-500 rounded-full"></span>
+                하이라이트 영상
+              </h3>
+              <div id="pv-video-container" class="rounded-xl overflow-hidden bg-slate-900 border border-slate-200 aspect-video flex items-center justify-center">
+                <!-- 유튜브 iframe 또는 안내 텍스트 -->
+              </div>
+              <p id="pv-video-link-text" class="text-[11px] text-slate-500 mt-1.5 break-all"></p>
+            </section>
+
+            <!-- 하단 연락처 바 -->
+            <footer class="print-break-inside-avoid pt-5 border-t border-slate-200">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-navy-900 text-white rounded-xl px-5 py-3.5">
+                <span class="text-xs font-extrabold tracking-wider text-electric-400 uppercase">Contact / 테스트 및 영입 문의</span>
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-200">
+                  <span id="pv-email-wrap" class="inline-flex items-center gap-1.5">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-electric-400"></i>
+                    <span id="pv-email">minjun.gk@example.com</span>
+                  </span>
+                  <span id="pv-phone-wrap" class="inline-flex items-center gap-1.5">
+                    <i data-lucide="phone" class="w-3.5 h-3.5 text-electric-400"></i>
+                    <span id="pv-phone">010-1234-5678</span>
+                  </span>
+                  <span id="pv-instagram-wrap" class="inline-flex items-center gap-1.5">
+                    <i data-lucide="instagram" class="w-3.5 h-3.5 text-electric-400"></i>
+                    <span id="pv-instagram">@minjun_gk</span>
+                  </span>
+                </div>
+              </div>
+            </footer>
+
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- 초기화 확인 모달 (alert/confirm 대체) -->
+  <div id="reset-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900">데이터를 초기화할까요?</h3>
+      <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">현재 입력된 모든 선수 정보와 경력 기록이 비워집니다. 이 작업은 되돌릴 수 없습니다.</p>
+      <div class="flex items-center justify-end gap-2 mt-6">
+        <button id="modal-cancel" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">취소</button>
+        <button id="modal-confirm" type="button" class="px-4 py-2 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 로컬 스토리지 키
+    const STORAGE_KEY = 'scouting_profile_mvp_v1';
+
+    // 기본 샘플 데이터 (한국인 골키퍼 예시)
+    const SAMPLE_DATA = {
+      name: '김민준',
+      engName: 'MINJUN KIM',
+      position: 'GK',
+      status: 'FA (자유계약)',
+      birthdate: '1999-03-14',
+      foot: '오른발',
+      height: '190',
+      weight: '85',
+      photo: '',
+      email: 'minjun.gk@example.com',
+      instagram: '@minjun_gk',
+      phone: '010-1234-5678 / Kakao: minjun_gk',
+      bio: '안정적인 캐칭과 넓은 커버 범위를 바탕으로 후방 빌드업을 주도하는 골키퍼입니다.\n세트피스 상황에서의 공중볼 장악력과 수비진과의 적극적인 커뮤니케이션이 강점입니다.\n즉시 전력감으로서 성실한 훈련 태도와 철저한 자기관리로 팀에 기여할 준비가 되어 있습니다.',
+      strengths: '후방 빌드업, 공중볼 장악, 1:1 선방, 수비 리딩, 롱킥 정확도',
+      careers: [
+        { year: '2025', team: '경기 유나이티드 FC', league: 'K3리그', stats: '24경기 출전 · 9클린시트 · 선방률 76%' },
+        { year: '2023 - 2024', team: '서울 시티즌 FC', league: 'K4리그', stats: '31경기 출전 · 12클린시트 · 팀 승격 기여' },
+        { year: '2020 - 2022', team: '한국대학교 축구부', league: 'U리그', stats: '추계연맹전 8강 · 주전 GK' }
+      ],
+      topSpeed: '31.8',
+      bodyFat: '9.2',
+      squat: '145',
+      recovery: '최근 4주 평균 HRV 양호, 주요 부상 이력 없음. 현재 풀타임 경기 및 테스트 즉시 참가 가능합니다.',
+      youtube: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
+    };
+
+    // 빈 데이터 구조
+    const EMPTY_DATA = {
+      name: '',
+      engName: '',
+      position: 'GK',
+      status: 'FA (자유계약)',
+      birthdate: '',
+      foot: '오른발',
+      height: '',
+      weight: '',
+      photo: '',
+      email: '',
+      instagram: '',
+      phone: '',
+      bio: '',
+      strengths: '',
+      careers: [{ year: '', team: '', league: '', stats: '' }],
+      topSpeed: '',
+      bodyFat: '',
+      squat: '',
+      recovery: '',
+      youtube: ''
+    };
+
+    const POSITION_LABELS = {
+      GK: 'GK (골키퍼)',
+      DF: 'DF (수비수)',
+      MF: 'MF (미드필더)',
+      FW: 'FW (공격수)'
+    };
+
+    let state = loadState();
+
+    // 상태 불러오기
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return { ...SAMPLE_DATA, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.error('로컬 저장소 불러오기 오류:', e);
+      }
+      return JSON.parse(JSON.stringify(SAMPLE_DATA));
+    }
+
+    // 상태 저장하기
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const indicator = document.getElementById('save-indicator');
+        indicator.innerHTML = '<i data-lucide="check-circle-2" class="w-3 h-3"></i>자동 저장됨';
+        lucide.createIcons();
+      } catch (e) {
+        console.error('로컬 저장소 저장 오류:', e);
+      }
+    }
+
+    // 나이 계산 유틸
+    function calculateAge(dateStr) {
+      if (!dateStr) return '';
+      const birth = new Date(dateStr);
+      if (isNaN(birth.getTime())) return '';
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const m = today.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+        age--;
+      }
+      const formatted = dateStr.replace(/-/g, '.');
+      return `${formatted} (${age}세)`;
+    }
+
+    // 유튜브 ID 추출 유틸
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = url.match(regExp);
+      return match ? match[1] : null;
+    }
+
+    // 상태 배지 색상 매핑
+    function getStatusBadgeClass(status) {
+      if (status.includes('FA')) return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30';
+      if (status.includes('임대')) return 'bg-amber-500/20 text-amber-300 border-amber-400/30';
+      if (status.includes('테스트')) return 'bg-sky-500/20 text-sky-300 border-sky-400/30';
+      return 'bg-slate-600/40 text-slate-200 border-slate-500/40';
+    }
+
+    // 입력 폼에 현재 state 반영
+    function populateInputs() {
+      const fields = ['name', 'engName', 'position', 'status', 'birthdate', 'foot', 'height', 'weight', 'email', 'instagram', 'phone', 'bio', 'strengths', 'topSpeed', 'bodyFat', 'squat', 'recovery', 'youtube'];
+      fields.forEach(f => {
+        const el = document.getElementById(`input-${f}`);
+        if (el) el.value = state[f] || '';
+      });
+      renderPhotoPreviews();
+      renderCareerInputs();
+    }
+
+    // 사진 미리보기 업데이트 (편집창 & 카드)
+    function renderPhotoPreviews() {
+      const editBox = document.getElementById('edit-photo-preview');
+      const pvBox = document.getElementById('pv-photo-box');
+      const removeBtn = document.getElementById('btn-remove-photo');
+
+      if (state.photo) {
+        editBox.innerHTML = `<img src="${state.photo}" alt="선수 프로필 사진" class="w-full h-full object-cover" />`;
+        pvBox.innerHTML = `<img src="${state.photo}" alt="선수 프로필 사진" class="w-full h-full object-cover" />`;
+        removeBtn.classList.remove('hidden');
+      } else {
+        editBox.innerHTML = `<i data-lucide="user-round" class="w-8 h-8 text-slate-400"></i>`;
+        pvBox.innerHTML = `<i data-lucide="user-round" class="w-12 h-12 text-slate-500"></i>`;
+        removeBtn.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // 경력 입력 리스트 렌더링
+    function renderCareerInputs() {
+      const container = document.getElementById('career-list-container');
+      container.innerHTML = '';
+
+      state.careers.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'bg-white border border-slate-200 rounded-xl p-3 space-y-2 relative';
+        row.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-400">경력 #${index + 1}</span>
+            <button type="button" data-remove-index="${index}" class="btn-remove-career text-slate-400 hover:text-rose-600 p-1 rounded transition" title="삭제">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" data-career-index="${index}" data-career-field="year" value="${escapeHtml(item.year)}" placeholder="시즌 (예: 2025)" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-electric-500/40" />
+            <input type="text" data-career-index="${index}" data-career-field="league" value="${escapeHtml(item.league)}" placeholder="리그 (예: K3리그)" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-electric-500/40" />
+          </div>
+          <input type="text" data-career-index="${index}" data-career-field="team" value="${escapeHtml(item.team)}" placeholder="소속팀명" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-electric-500/40" />
+          <input type="text" data-career-index="${index}" data-career-field="stats" value="${escapeHtml(item.stats)}" placeholder="출전 / 주요 기록 (예: 24경기 · 9클린시트)" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-electric-500/40" />
+        `;
+        container.appendChild(row);
+      });
+
+      // 이벤트 바인딩
+      container.querySelectorAll('input[data-career-index]').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.careerIndex);
+          const field = e.target.dataset.careerField;
+          state.careers[idx][field] = e.target.value;
+          saveState();
+          renderPreview();
+        });
+      });
+
+      container.querySelectorAll('.btn-remove-career').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.removeIndex);
+          state.careers.splice(idx, 1);
+          if (state.careers.length === 0) {
+            state.careers.push({ year: '', team: '', league: '', stats: '' });
+          }
+          saveState();
+          renderCareerInputs();
+          renderPreview();
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    // HTML 이스케이프 헬퍼
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 실시간 미리보기 카드 렌더링
+    function renderPreview() {
+      document.getElementById('pv-name').textContent = state.name || '선수 이름';
+      document.getElementById('pv-engName').textContent = state.engName || 'PLAYER NAME';
+      document.getElementById('pv-position').textContent = state.position || 'GK';
+      document.getElementById('pv-pos-label').textContent = POSITION_LABELS[state.position] || state.position;
+
+      const statusEl = document.getElementById('pv-status');
+      statusEl.textContent = state.status || 'FA (자유계약)';
+      statusEl.className = `px-2.5 py-1 rounded-md border text-xs font-bold ${getStatusBadgeClass(state.status)}`;
+
+      document.getElementById('pv-birthdate').textContent = calculateAge(state.birthdate) || '-';
+      document.getElementById('pv-body').textContent = (state.height || state.weight)
+        ? `${state.height || '-'} cm / ${state.weight || '-'} kg`
+        : '-';
+      document.getElementById('pv-foot').textContent = state.foot || '-';
+
+      // 자기소개
+      document.getElementById('pv-bio').textContent = state.bio || '선수 소개를 입력하면 여기에 표시됩니다.';
+
+      // 강점 태그
+      const strengthsContainer = document.getElementById('pv-strengths');
+      strengthsContainer.innerHTML = '';
+      const tags = (state.strengths || '').split(',').map(t => t.trim()).filter(Boolean);
+      tags.forEach(tag => {
+        const span = document.createElement('span');
+        span.className = 'px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-navy-800 text-xs font-bold';
+        span.textContent = `# ${tag}`;
+        strengthsContainer.appendChild(span);
+      });
+
+      // 경력 테이블
+      const careerBody = document.getElementById('pv-career-body');
+      careerBody.innerHTML = '';
+      const validCareers = state.careers.filter(c => c.year || c.team || c.league || c.stats);
+      if (validCareers.length === 0) {
+        careerBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-xs text-slate-400">등록된 경력 정보가 없습니다.</td></tr>`;
+      } else {
+        validCareers.forEach(c => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/70';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3.5 text-xs font-bold text-navy-800 whitespace-nowrap">${escapeHtml(c.year || '-')}</td>
+            <td class="py-2.5 px-3.5 text-xs font-bold text-slate-900">${escapeHtml(c.team || '-')}</td>
+            <td class="py-2.5 px-3.5 text-xs text-slate-600">${escapeHtml(c.league || '-')}</td>
+            <td class="py-2.5 px-3.5 text-xs text-slate-700 text-right font-medium">${escapeHtml(c.stats || '-')}</td>
+          `;
+          careerBody.appendChild(tr);
+        });
+      }
+
+      // 피지컬 & 컨디션 데이터
+      document.getElementById('pv-topSpeed').innerHTML = `${escapeHtml(state.topSpeed || '-')} <span class="text-xs font-semibold text-slate-500">km/h</span>`;
+      document.getElementById('pv-bodyFat').innerHTML = `${escapeHtml(state.bodyFat || '-')} <span class="text-xs font-semibold text-slate-500">%</span>`;
+      document.getElementById('pv-squat').innerHTML = `${escapeHtml(state.squat || '-')} <span class="text-xs font-semibold text-slate-500">kg</span>`;
+
+      const recoveryWrap = document.getElementById('pv-recovery-wrap');
+      if (state.recovery && state.recovery.trim()) {
+        recoveryWrap.classList.remove('hidden');
+        document.getElementById('pv-recovery').textContent = state.recovery;
+      } else {
+        recoveryWrap.classList.add('hidden');
+      }
+
+      // 하이라이트 영상
+      const videoSection = document.getElementById('pv-video-section');
+      const videoContainer = document.getElementById('pv-video-container');
+      const videoLinkText = document.getElementById('pv-video-link-text');
+      const ytId = extractYouTubeId(state.youtube);
+
+      if (ytId) {
+        videoSection.classList.remove('hidden');
+        videoContainer.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytId}" title="선수 하이라이트 영상" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        videoLinkText.textContent = `영상 링크: ${state.youtube}`;
+      } else {
+        videoSection.classList.remove('hidden');
+        videoContainer.innerHTML = `
+          <div class="text-center text-slate-400 p-6">
+            <i data-lucide="play-circle" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+            <p class="text-xs">유튜브 하이라이트 영상 URL을 입력하면 여기에 표시됩니다.</p>
+          </div>
+        `;
+        videoLinkText.textContent = '';
+      }
+
+      // 연락처
+      toggleContactItem('pv-email', 'pv-email-wrap', state.email);
+      toggleContactItem('pv-phone', 'pv-phone-wrap', state.phone);
+      toggleContactItem('pv-instagram', 'pv-instagram-wrap', state.instagram);
+
+      lucide.createIcons();
+    }
+
+    function toggleContactItem(textId, wrapId, val) {
+      const wrap = document.getElementById(wrapId);
+      if (val && val.trim()) {
+        wrap.classList.remove('hidden');
+        document.getElementById(textId).textContent = val;
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    // 입력 이벤트 연결
+    function bindEvents() {
+      const fields = ['name', 'engName', 'position', 'status', 'birthdate', 'foot', 'height', 'weight', 'email', 'instagram', 'phone', 'bio', 'strengths', 'topSpeed', 'bodyFat', 'squat', 'recovery', 'youtube'];
+      fields.forEach(f => {
+        const el = document.getElementById(`input-${f}`);
+        if (!el) return;
+        const eventType = el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(eventType, (e) => {
+          state[f] = e.target.value;
+          saveState();
+          renderPreview();
+        });
+      });
+
+      // 사진 업로드
+      document.getElementById('input-photo').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.photo = ev.target.result;
+          saveState();
+          renderPhotoPreviews();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // 사진 삭제
+      document.getElementById('btn-remove-photo').addEventListener('click', () => {
+        state.photo = '';
+        document.getElementById('input-photo').value = '';
+        saveState();
+        renderPhotoPreviews();
+      });
+
+      // 경력 추가
+      document.getElementById('btn-add-career').addEventListener('click', () => {
+        state.careers.unshift({ year: '', team: '', league: '', stats: '' });
+        saveState();
+ renderCareerInputs();
+ 렌더미리보기();
+ });
+
+ // PDF 저장 / 인쇄
+ document.getElementById('btn-print').addEventListener('클릭', () => {
+ // 모바일에서 편집 탭이 켜져있더라도 인쇄 시 미리보기만 출력됨
+ window.print ();
+ });
+
+ // 샘플 불러오기
+ document.getElementById('btn-샘플').addEventListener('클릭', () => {
+ state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+ saveState();
+ 채우기입력();
+ 렌더미리보기();
+ });
+
+ // 초기화 모달 제어
+ const modal = document.getElementById('reset-modal');
+ document.getElementById('btn-reset').addEventListener('클릭', () => {
+ modal.classList.remove('숨겨진');
+ modal.classList.add('flex');
+ });
+ document.getElementById('모드 취소').addEventListener('클릭', () => {
+ modal.classList.add('숨겨진');
+ modal.classList.remove('flex');
+ });
+ document.getElementById('modal-confirm').addEventListener('클릭', () => {
+ state = JSON.parse(JSON.stringify(EMPT_DATA));
+ document.getElementById('입력-사진').값 = '';
+ saveState();
+ 채우기입력();
+ 렌더미리보기();
+ modal.classList.add('숨겨진');
+ modal.classList.remove('flex');
+ });
+
+ // 모바일 탭 전환
+ const tabEdit = document.getElementById('tab-edit');
+ const tabPreview = document.getElementById('tab-preview');
+ const editPanel = document.getElementById('편집 패널');
+ const previewPanel = document.getElementById('미리보기 패널');
+
+ 탭편집.addEventListener('클릭', () => {
+ 편집패널.classList.remove('숨겨진');
+ 미리보기Panel.classList.add('숨겨진');
+ tabEdit.classList.add('경계-전기-400', '텍스트-전기-400');
+ tabEdit.classList.remove('경계 투명', '텍스트 슬레이트-400');
+ tabPreview.classList.remove('경계-전기-400', '텍스트-전기-400');
+ tabPreview.classList.add('경계 투명', '텍스트 슬레이트-400');
+ });
+
+ tabPreview.addEventListener('클릭', () => {
+ 편집 패널.classList.add('숨겨진');
+ 미리보기Panel.classList.remove('숨겨진');
+ tabPreview.classList.add('경계-전기-400', '텍스트-전기-400');
+ tabPreview.classList.remove('경계 투명', '텍스트 슬레이트-400');
+ tabEdit.classList.remove('경계-전기-400', '텍스트-전기-400');
+ tabEdit.classList.add('경계 투명', '텍스트 슬레이트-400');
+ });
+ }
+
+ // 앱 초기화
+ window.addEventListener('DOMContentLoaded',) => {
+ 채우기입력();
+ 렌더미리보기();
+ 바인딩 이벤트();
+ 루시드.생성아이콘();
+ });
+ </script>
+</body>
+</html>
+```
